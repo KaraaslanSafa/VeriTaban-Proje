@@ -1,0 +1,38 @@
+"""Konaklama tablosuna erişim. Check-in işlemi sp_checkin prosedürüyle yapılır."""
+from models.konaklama import Konaklama
+from repositories.base_repository import BaseRepository
+
+
+class KonaklamaRepository(BaseRepository):
+    _SECIM = (
+        "SELECT k.*, r.oda_id, o.oda_no, r.misafir_id, CONCAT(m.ad, ' ', m.soyad) AS misafir_adi "
+        "FROM Konaklama k "
+        "JOIN Rezervasyon r ON r.rezervasyon_id = k.rezervasyon_id "
+        "JOIN Oda o ON o.oda_id = r.oda_id "
+        "JOIN Misafir m ON m.misafir_id = r.misafir_id"
+    )
+
+    def check_in(self, rezervasyon_id, personel_id):
+        """sp_checkin prosedürünü çağırır; oluşan konaklama_id'yi döndürür.
+        Prosedür kendi transaction'ını yönetir, oda durumunu trigger 'dolu' yapar."""
+        cikis, _ = self._prosedur("sp_checkin", (rezervasyon_id, personel_id, 0))
+        return cikis[2]  # üçüncü parametre OUT: p_konaklama_id
+
+    def bul_id(self, konaklama_id):
+        satir = self._bir(self._SECIM + " WHERE k.konaklama_id = %s", (konaklama_id,))
+        return Konaklama.satirdan(satir) if satir else None
+
+    def ara(self, acik=None, limit=50, offset=0):
+        """acik=True: henüz çıkış yapmamış (içerideki) misafirler, False: çıkış yapmış,
+        None: hepsi. (toplam_kayit, liste) döndürür."""
+        nerede = ""
+        if acik is True:
+            nerede = " WHERE k.gercek_cikis IS NULL"
+        elif acik is False:
+            nerede = " WHERE k.gercek_cikis IS NOT NULL"
+
+        toplam = self._bir("SELECT COUNT(*) AS n FROM Konaklama k" + nerede)["n"]
+        satirlar = self._tum(
+            self._SECIM + nerede + " ORDER BY k.gercek_giris DESC, k.konaklama_id DESC LIMIT %s OFFSET %s",
+            [limit, offset])
+        return toplam, [Konaklama.satirdan(s) for s in satirlar]

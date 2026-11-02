@@ -12,6 +12,7 @@ from flask_jwt_extended import JWTManager
 
 from config import Config
 from controllers.auth_controller import auth_bp
+from controllers.konaklama_controller import konaklama_bp
 from controllers.oda_controller import oda_bp
 from controllers.oda_tipi_controller import oda_tipi_bp
 from controllers.rezervasyon_controller import rezervasyon_bp
@@ -32,7 +33,16 @@ def create_app():
     app.register_blueprint(oda_bp)
     app.register_blueprint(oda_tipi_bp)
     app.register_blueprint(rezervasyon_bp)
+    app.register_blueprint(konaklama_bp)
     # Yeni controller'lar buraya eklenecek.
+
+    @app.after_request
+    def utf8_karakter_kumesi(yanit):
+        # Karakter kümesi belirtilmezse bazı istemciler (örn. Windows PowerShell)
+        # Türkçe karakterleri bozuk gösterir.
+        if yanit.mimetype == "application/json":
+            yanit.headers["Content-Type"] = "application/json; charset=utf-8"
+        return yanit
 
     @app.get("/api/saglik")
     def saglik():
