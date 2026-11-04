@@ -1,4 +1,4 @@
-"""Konaklama uç noktaları (check-in ve konaklama listesi). Tümü personele özeldir."""
+"""Konaklama uç noktaları (check-in, check-out, liste). Tümü personele özeldir."""
 from flask import Blueprint, jsonify, request
 
 from services.konaklama_service import KonaklamaService
@@ -16,6 +16,16 @@ def check_in():
     if not isinstance(veri, dict):
         veri = {}
     return jsonify(_servis.check_in(mevcut_kullanici(), veri)), 201
+
+
+@konaklama_bp.post("/<int:konaklama_id>/checkout")
+@rol_gerekli("resepsiyon", "yonetici")
+def check_out(konaklama_id):
+    """Gövde (JSON): {"odeme_turu": "nakit"}  (demo için yönetici: "test_hata": 1)"""
+    veri = request.get_json(silent=True)
+    if not isinstance(veri, dict):
+        veri = {}
+    return jsonify(_servis.check_out(mevcut_kullanici(), konaklama_id, veri))
 
 
 @konaklama_bp.get("")

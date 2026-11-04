@@ -5,9 +5,10 @@ from repositories.konaklama_repository import KonaklamaRepository
 from repositories.oda_repository import OdaRepository
 from repositories.rezervasyon_repository import RezervasyonRepository
 from utils.dogrulama import pozitif_tamsayi, sinirli_tamsayi
-from utils.hatalar import BulunamadiHatasi, CakismaHatasi, UygulamaHatasi
+from utils.hatalar import BulunamadiHatasi, CakismaHatasi, UygulamaHatasi, YasakHatasi
 
 KONAKLAMA_DURUMLARI = {"acik": True, "kapali": False}
+ODEME_TURLERI = ("nakit", "kart")
 
 
 class KonaklamaService:
@@ -44,6 +45,34 @@ class KonaklamaService:
         # Asıl işlemi veritabanındaki sp_checkin yapar (transaction + oda durumu trigger'ı).
         konaklama_id = self._konaklamalar.check_in(rezervasyon_id, kullanici["personel_id"])
         return self._konaklamalar.bul_id(konaklama_id).sozluk()
+
+    def check_out(self, kullanici, konaklama_id, veri):
+        """Açık konaklamayı kapatır ve ödemeyi kaydeder (sp_checkout, tek transaction).
+
+        veri: {"odeme_turu": "nakit"|"kart", "test_hata": 1 (isteğe bağlı, yalnızca yönetici)}
+        test_hata=1 videoda ROLLBACK'i göstermek içindir: işlem sonunda bilerek hata verilir
+        ve konaklama, oda, ödeme dahil hiçbir değişiklik kalmaz."""
+        odeme_turu = veri.get("odeme_turu")
+        if odeme_turu not in ODEME_TURLERI:
+            raise UygulamaHatasi("'odeme_turu' şunlardan biri olmalıdır: " + ", ".join(ODEME_TURLERI) + ".")
+
+        test_hata = veri.get("test_hata") in (1, True, "1", "true")
+        if test_hata and kullanici["rol"] != "yonetici":
+            raise YasakHatasi("Test hatası yalnızca yönetici tarafından tetiklenebilir.")
+
+        konaklama = self._konaklamalar.bul_id(konaklama_id)
+        if konaklama is None:
+            raise BulunamadiHatasi("Konaklama bulunamadı.")
+        if konaklama.gercek_cikis is not None:
+            raise CakismaHatasi("Bu konaklama için zaten check-out yapılmış.")
+
+        odenen = self._konaklamalar.check_out(
+            konaklama_id, kullanici["personel_id"], odeme_turu, test_hata)
+        return {
+            "konaklama": self._konaklamalar.bul_id(konaklama_id).sozluk(),
+            "odeme_turu": odeme_turu,
+            "odenen_tutar": odenen,
+        }
 
     def getir(self, konaklama_id):
         konaklama = self._konaklamalar.bul_id(konaklama_id)

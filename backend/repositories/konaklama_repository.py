@@ -18,6 +18,14 @@ class KonaklamaRepository(BaseRepository):
         cikis, _ = self._prosedur("sp_checkin", (rezervasyon_id, personel_id, 0))
         return cikis[2]  # üçüncü parametre OUT: p_konaklama_id
 
+    def check_out(self, konaklama_id, personel_id, odeme_turu, test_hata=False):
+        """sp_checkout prosedürünü çağırır; ödenecek tutarı döndürür.
+        Prosedür tek transaction'dır: konaklamayı kapatır, tutarı hesaplar, ödemeyi yazar.
+        Herhangi bir adım hata verirse tümü ROLLBACK ile geri alınır."""
+        cikis, _ = self._prosedur(
+            "sp_checkout", (konaklama_id, personel_id, odeme_turu, 1 if test_hata else 0, 0))
+        return cikis[4]  # beşinci parametre OUT: p_odenecek
+
     def bul_id(self, konaklama_id):
         satir = self._bir(self._SECIM + " WHERE k.konaklama_id = %s", (konaklama_id,))
         return Konaklama.satirdan(satir) if satir else None
