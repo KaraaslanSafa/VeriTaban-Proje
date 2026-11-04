@@ -1,4 +1,5 @@
 """Konaklama tablosuna erişim. Check-in işlemi sp_checkin prosedürüyle yapılır."""
+from models.hesap_ozeti import HesapOzeti
 from models.konaklama import Konaklama
 from repositories.base_repository import BaseRepository
 
@@ -44,3 +45,8 @@ class KonaklamaRepository(BaseRepository):
             self._SECIM + nerede + " ORDER BY k.gercek_giris DESC, k.konaklama_id DESC LIMIT %s OFFSET %s",
             [limit, offset])
         return toplam, [Konaklama.satirdan(s) for s in satirlar]
+
+    def hesap_ozeti(self, konaklama_id):
+        """sp_konaklama_tutari: oda tutarı (sezon fiyatlı) + hizmetler - ödemeler."""
+        _, kumeler = self._prosedur("sp_konaklama_tutari", (konaklama_id,))
+        return HesapOzeti.satirdan(kumeler[0][0])

@@ -1,5 +1,6 @@
 """İstekten gelen değerleri (genelde metin) doğrulayıp doğru türe çeviren yardımcılar."""
 from datetime import datetime
+from decimal import Decimal, InvalidOperation
 
 from utils.hatalar import UygulamaHatasi
 
@@ -48,3 +49,22 @@ def sinirli_tamsayi(deger, alan_adi, varsayilan, en_az, en_cok):
     if not en_az <= sayi <= en_cok:
         raise UygulamaHatasi(f"'{alan_adi}' {en_az} ile {en_cok} arasında olmalıdır.")
     return sayi
+
+
+def pozitif_tutar(deger, alan_adi, en_cok=1_000_000):
+    """0'dan büyük, en fazla 2 ondalıklı para tutarı bekler. Decimal döndürür."""
+    if deger is None or isinstance(deger, bool) or str(deger).strip() == "":
+        raise UygulamaHatasi(f"'{alan_adi}' zorunludur.")
+    try:
+        tutar = Decimal(str(deger).strip().replace(",", "."))
+    except InvalidOperation:
+        raise UygulamaHatasi(f"'{alan_adi}' bir sayı olmalıdır.")
+    if not tutar.is_finite():
+        raise UygulamaHatasi(f"'{alan_adi}' bir sayı olmalıdır.")
+    if tutar <= 0:
+        raise UygulamaHatasi(f"'{alan_adi}' 0'dan büyük olmalıdır.")
+    if tutar != tutar.quantize(Decimal("0.01")):
+        raise UygulamaHatasi(f"'{alan_adi}' en fazla 2 ondalık basamak içerebilir.")
+    if tutar > en_cok:
+        raise UygulamaHatasi(f"'{alan_adi}' en fazla {en_cok} olabilir.")
+    return tutar
