@@ -31,19 +31,27 @@ class KonaklamaRepository(BaseRepository):
         satir = self._bir(self._SECIM + " WHERE k.konaklama_id = %s", (konaklama_id,))
         return Konaklama.satirdan(satir) if satir else None
 
-    def ara(self, acik=None, limit=50, offset=0):
+    def ara(self, acik=None, limit=50, offset=0, misafir_id=None):
         """acik=True: henüz çıkış yapmamış (içerideki) misafirler, False: çıkış yapmış,
-        None: hepsi. (toplam_kayit, liste) döndürür."""
-        nerede = ""
+        None: hepsi. misafir_id verilirse yalnızca o misafirin konaklamaları.
+        (toplam_kayit, liste) döndürür."""
+        kosullar, parametreler = [], []
         if acik is True:
-            nerede = " WHERE k.gercek_cikis IS NULL"
+            kosullar.append("k.gercek_cikis IS NULL")
         elif acik is False:
-            nerede = " WHERE k.gercek_cikis IS NOT NULL"
+            kosullar.append("k.gercek_cikis IS NOT NULL")
+        if misafir_id is not None:
+            kosullar.append("r.misafir_id = %s")
+            parametreler.append(misafir_id)
+        nerede = (" WHERE " + " AND ".join(kosullar)) if kosullar else ""
 
-        toplam = self._bir("SELECT COUNT(*) AS n FROM Konaklama k" + nerede)["n"]
+        toplam = self._bir(
+            "SELECT COUNT(*) AS n FROM Konaklama k "
+            "JOIN Rezervasyon r ON r.rezervasyon_id = k.rezervasyon_id" + nerede,
+            parametreler)["n"]
         satirlar = self._tum(
             self._SECIM + nerede + " ORDER BY k.gercek_giris DESC, k.konaklama_id DESC LIMIT %s OFFSET %s",
-            [limit, offset])
+            parametreler + [limit, offset])
         return toplam, [Konaklama.satirdan(s) for s in satirlar]
 
     def hesap_ozeti(self, konaklama_id):
