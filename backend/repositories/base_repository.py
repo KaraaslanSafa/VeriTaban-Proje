@@ -2,7 +2,10 @@
 
 Sorgular her zaman parametreli (%s) çalıştırılır, böylece SQL injection oluşmaz.
 """
+import mysql.connector
+
 from database import baglanti_al
+from utils.hatalar import CakismaHatasi
 
 
 class BaseRepository:
@@ -30,6 +33,26 @@ class BaseRepository:
             return imlec.lastrowid, imlec.rowcount
         finally:
             baglanti.close()
+
+    def _benzersiz_calistir(self, sql, parametreler, cakisma_mesaji):
+        """_calistir gibi çalışır; benzersiz (UNIQUE) kısıt ihlali olursa 409 hatası verir."""
+        try:
+            return self._calistir(sql, parametreler)
+        except mysql.connector.IntegrityError as hata:
+            if hata.errno == 1062:
+                raise CakismaHatasi(cakisma_mesaji)
+            raise
+
+    def _guncelle(self, tablo, id_sutunu, kayit_id, alanlar, izinli_sutunlar, cakisma_mesaji):
+        """Yalnızca izinli sütunları günceller. Tablo ve sütun adları koddan gelir, istekten asla."""
+        sutunlar = [s for s in alanlar if s in izinli_sutunlar]
+        if not sutunlar:
+            return 0
+        sql = ("UPDATE " + tablo + " SET " + ", ".join(s + " = %s" for s in sutunlar)
+               + " WHERE " + id_sutunu + " = %s")
+        _, etkilenen = self._benzersiz_calistir(
+            sql, [alanlar[s] for s in sutunlar] + [kayit_id], cakisma_mesaji)
+        return etkilenen
 
     def _prosedur(self, ad, parametreler=()):
         """Stored procedure çağırır.

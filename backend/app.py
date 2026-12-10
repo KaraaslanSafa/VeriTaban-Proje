@@ -23,6 +23,7 @@ from controllers.oda_controller import oda_bp
 from controllers.oda_tipi_controller import oda_tipi_bp
 from controllers.rapor_controller import rapor_bp
 from controllers.rezervasyon_controller import rezervasyon_bp
+from controllers.sezon_fiyati_controller import sezon_fiyati_bp
 from controllers.temizlik_controller import temizlik_bp
 from utils.hatalar import UygulamaHatasi
 from utils.json_saglayici import OtelJSONSaglayici
@@ -50,6 +51,7 @@ def create_app():
     app.register_blueprint(temizlik_bp)
     app.register_blueprint(misafir_bp)
     app.register_blueprint(misafir_konaklama_bp)
+    app.register_blueprint(sezon_fiyati_bp)
     # Yeni controller'lar buraya eklenecek.
 
     @app.after_request
@@ -91,9 +93,17 @@ def _hata_yoneticilerini_kaydet(app):
     def veritabani_hatasi(hata):
         # SIGNAL SQLSTATE '45000' ile trigger/procedure'lerin attığı iş kuralı hataları
         # (örn. "Bu oda seçilen tarihlerde zaten rezerve edilmiş.") kullanıcıya iletilir.
-        if getattr(hata, "errno", None) == 1644:
+        hata_no = getattr(hata, "errno", None)
+        if hata_no == 1644:
             mesaj = re.sub(r"^\d+ \(\w+\): ", "", str(hata))
             return jsonify({"hata": mesaj}), 409
+        # Önceden kontrol edilmeyen bütünlük hataları (yedek güvenlik ağı)
+        if hata_no == 1451:
+            return jsonify({"hata": "Bu kayıt başka kayıtlarla ilişkili olduğu için silinemez."}), 409
+        if hata_no == 1452:
+            return jsonify({"hata": "İlişkili kayıt bulunamadı (geçersiz referans)."}), 400
+        if hata_no == 1062:
+            return jsonify({"hata": "Bu değer zaten kayıtlı."}), 409
         app.logger.exception("Veritabanı hatası")
         return jsonify({"hata": "Veritabanı hatası oluştu."}), 500
 

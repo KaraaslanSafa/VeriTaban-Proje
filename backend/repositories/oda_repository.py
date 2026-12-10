@@ -39,3 +39,22 @@ class OdaRepository(BaseRepository):
         """fn_oda_tutari veritabanı fonksiyonu: sezon fiyatlarına göre toplam oda ücreti."""
         satir = self._bir("SELECT fn_oda_tutari(%s, %s, %s) AS tutar", (tip_id, giris, cikis))
         return satir["tutar"]
+
+    # ---- yönetici işlemleri: ekleme, güncelleme, silme ----
+    _GUNCELLENEBILIR = ("oda_no", "kat", "tip_id", "durum")
+    _NO_MESAJI = "Bu oda numarası zaten kayıtlı."
+
+    def ekle(self, oda_no, kat, tip_id, durum):
+        oda_id, _ = self._benzersiz_calistir(
+            "INSERT INTO Oda (oda_no, kat, tip_id, durum) VALUES (%s, %s, %s, %s)",
+            (oda_no, kat, tip_id, durum), self._NO_MESAJI)
+        return oda_id
+
+    def guncelle(self, oda_id, alanlar):
+        self._guncelle("Oda", "oda_id", oda_id, alanlar, self._GUNCELLENEBILIR, self._NO_MESAJI)
+
+    def sil(self, oda_id):
+        self._calistir("DELETE FROM Oda WHERE oda_id = %s", (oda_id,))
+
+    def rezervasyon_sayisi(self, oda_id):
+        return self._bir("SELECT COUNT(*) AS n FROM Rezervasyon WHERE oda_id = %s", (oda_id,))["n"]

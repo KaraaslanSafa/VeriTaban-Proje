@@ -131,3 +131,26 @@ def parola_kontrol(deger, alan_adi="parola"):
     if not (any(c.isalpha() for c in deger) and any(c.isdigit() for c in deger)):
         raise UygulamaHatasi(f"'{alan_adi}' en az bir harf ve bir rakam içermelidir.")
     return deger
+
+
+def zorunlu_tamsayi(deger, alan_adi, en_az, en_cok):
+    """Belirli aralıkta, boş bırakılamayan tam sayı (negatif olabilir)."""
+    sayi = sinirli_tamsayi(deger, alan_adi, None, en_az, en_cok)
+    if sayi is None:
+        raise UygulamaHatasi(f"'{alan_adi}' zorunludur.")
+    return sayi
+
+
+def opsiyonel_metin(deger, alan_adi, en_cok):
+    """Boşsa None, doluysa en fazla en_cok karakterlik metin."""
+    if deger is None or (isinstance(deger, str) and deger.strip() == ""):
+        return None
+    return zorunlu_metin(deger, alan_adi, en_cok)
+
+
+def bilinmeyen_alan_kontrol(veri, izinli):
+    """Güncelleme isteğinde yazım hatası olan alan adlarını yakalar."""
+    bilinmeyen = [k for k in veri if k not in izinli]
+    if bilinmeyen:
+        raise UygulamaHatasi("Bilinmeyen alan: " + ", ".join(bilinmeyen)
+                             + ". İzin verilenler: " + ", ".join(izinli) + ".")
