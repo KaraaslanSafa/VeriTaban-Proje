@@ -21,6 +21,7 @@ from controllers.misafir_controller import misafir_bp
 from controllers.misafir_konaklama_controller import misafir_konaklama_bp
 from controllers.oda_controller import oda_bp
 from controllers.oda_tipi_controller import oda_tipi_bp
+from controllers.personel_controller import personel_bp
 from controllers.rapor_controller import rapor_bp
 from controllers.rezervasyon_controller import rezervasyon_bp
 from controllers.sezon_fiyati_controller import sezon_fiyati_bp
@@ -52,6 +53,7 @@ def create_app():
     app.register_blueprint(misafir_bp)
     app.register_blueprint(misafir_konaklama_bp)
     app.register_blueprint(sezon_fiyati_bp)
+    app.register_blueprint(personel_bp)
     # Yeni controller'lar buraya eklenecek.
 
     @app.after_request

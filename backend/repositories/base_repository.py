@@ -43,6 +43,28 @@ class BaseRepository:
                 raise CakismaHatasi(cakisma_mesaji)
             raise
 
+    def _islem(self, is_fonksiyonu, cakisma_mesaji="Bu kayıt zaten var."):
+        """Birden çok SQL'i tek transaction'da çalıştırır. is_fonksiyonu(imlec) bir değer döndürebilir.
+        Herhangi bir adım hata verirse tümü geri alınır (ROLLBACK)."""
+        baglanti = baglanti_al()
+        try:
+            imlec = baglanti.cursor()
+            baglanti.start_transaction()
+            try:
+                sonuc = is_fonksiyonu(imlec)
+                baglanti.commit()
+                return sonuc
+            except mysql.connector.IntegrityError as hata:
+                baglanti.rollback()
+                if hata.errno == 1062:
+                    raise CakismaHatasi(cakisma_mesaji)
+                raise
+            except Exception:
+                baglanti.rollback()
+                raise
+        finally:
+            baglanti.close()
+
     def _guncelle(self, tablo, id_sutunu, kayit_id, alanlar, izinli_sutunlar, cakisma_mesaji):
         """Yalnızca izinli sütunları günceller. Tablo ve sütun adları koddan gelir, istekten asla."""
         sutunlar = [s for s in alanlar if s in izinli_sutunlar]
