@@ -1,5 +1,5 @@
 """Misafir tablosunun Entity sınıfı."""
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import date
 from typing import Optional
 
@@ -25,3 +25,6 @@ class Misafir:
             eposta=satir["eposta"],
             dogum_tarihi=satir["dogum_tarihi"],
         )
+
+    def sozluk(self):
+        return asdict(self)
