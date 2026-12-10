@@ -2,10 +2,12 @@
 from flask import Blueprint, jsonify, request
 
 from services.auth_service import AuthService
+from services.kayit_service import KayitService
 from utils.yetki import mevcut_kullanici, rol_gerekli
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 _servis = AuthService()
+_kayit_servisi = KayitService()
 
 
 @auth_bp.post("/login")
@@ -13,6 +15,16 @@ def giris():
     veri = request.get_json(silent=True) or {}
     sonuc = _servis.giris(veri.get("kullanici_adi"), veri.get("parola"))
     return jsonify(sonuc)
+
+
+@auth_bp.post("/kayit")
+def kayit_ol():
+    """Misafir kaydı (herkese açık). Gövde: ad, soyad, tc_pasaport_no, eposta, parola,
+    telefon (isteğe bağlı), dogum_tarihi (isteğe bağlı, YYYY-AA-GG)"""
+    veri = request.get_json(silent=True)
+    if not isinstance(veri, dict):
+        veri = {}
+    return jsonify(_kayit_servisi.misafir_kaydi(veri)), 201
 
 
 @auth_bp.get("/me")
