@@ -21,6 +21,7 @@ from controllers.oda_controller import oda_bp
 from controllers.oda_tipi_controller import oda_tipi_bp
 from controllers.rapor_controller import rapor_bp
 from controllers.rezervasyon_controller import rezervasyon_bp
+from controllers.temizlik_controller import temizlik_bp
 from utils.hatalar import UygulamaHatasi
 from utils.json_saglayici import OtelJSONSaglayici
 
@@ -44,6 +45,7 @@ def create_app():
     app.register_blueprint(hesap_bp)
     app.register_blueprint(rapor_bp)
     app.register_blueprint(islem_log_bp)
+    app.register_blueprint(temizlik_bp)
     # Yeni controller'lar buraya eklenecek.
 
     @app.after_request
