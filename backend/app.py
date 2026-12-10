@@ -14,6 +14,7 @@ from config import Config
 from controllers.auth_controller import auth_bp
 from controllers.ek_hizmet_controller import ek_hizmet_bp
 from controllers.hesap_controller import hesap_bp
+from controllers.islem_log_controller import islem_log_bp
 from controllers.konaklama_controller import konaklama_bp
 from controllers.konaklama_hizmeti_controller import konaklama_hizmeti_bp
 from controllers.oda_controller import oda_bp
@@ -42,6 +43,7 @@ def create_app():
     app.register_blueprint(konaklama_hizmeti_bp)
     app.register_blueprint(hesap_bp)
     app.register_blueprint(rapor_bp)
+    app.register_blueprint(islem_log_bp)
     # Yeni controller'lar buraya eklenecek.
 
     @app.after_request
