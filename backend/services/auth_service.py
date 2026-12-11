@@ -1,4 +1,6 @@
 """Giriş (kimlik doğrulama) iş mantığı."""
+import re
+
 from flask_jwt_extended import create_access_token
 from werkzeug.security import check_password_hash
 
@@ -14,10 +16,10 @@ class AuthService:
         if not kullanici_adi or not parola:
             raise UygulamaHatasi("Kullanıcı adı ve parola zorunludur.")
 
-        kullanici = self._kullanicilar.bul_kullanici_adi(kullanici_adi.strip())
+        kullanici = self._kullaniciyi_bul(kullanici_adi.strip(), parola)
         # Kullanıcı yok ya da parola yanlışsa aynı mesaj verilir,
-        # böylece hangi e-postaların kayıtlı olduğu dışarıdan anlaşılamaz.
-        if kullanici is None or not check_password_hash(kullanici.sifre_hash, parola):
+        # böylece hangi e-posta veya telefonların kayıtlı olduğu dışarıdan anlaşılamaz.
+        if kullanici is None:
             raise YetkisizHatasi("Kullanıcı adı veya parola hatalı.")
 
         token = create_access_token(
@@ -29,6 +31,23 @@ class AuthService:
             },
         )
         return {"access_token": token, "kullanici": kullanici.genel_bilgi()}
+
+    def _kullaniciyi_bul(self, girilen, parola):
+        """E-posta (@ içerir) ya da telefon ile arar; parolası doğru olan kullanıcıyı döndürür."""
+        if "@" in girilen:
+            adaylar = [self._kullanicilar.bul_kullanici_adi(girilen)]
+            if girilen != girilen.lower():
+                adaylar.append(self._kullanicilar.bul_kullanici_adi(girilen.lower()))
+        else:
+            rakamlar = re.sub(r"\D", "", girilen)
+            if len(rakamlar) < 7:
+                return None
+            # Telefon benzersiz olmadığından aynı numaralı birkaç misafir olabilir; parolası uyan seçilir.
+            adaylar = self._kullanicilar.bul_telefon(rakamlar)
+        for aday in adaylar:
+            if aday is not None and check_password_hash(aday.sifre_hash, parola):
+                return aday
+        return None
 
     def kimlik(self, kullanici_id):
         kullanici = self._kullanicilar.bul_id(kullanici_id)

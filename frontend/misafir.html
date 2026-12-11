@@ -14,26 +14,81 @@
   <aside class="yan">
     <div class="marka">Otel<small>Rezervasyon sistemi</small></div>
     <nav class="sekmeler">
-      <button data-sekme="ana">Genel bakış</button>
+      <button data-sekme="ara">Oda ara</button>
+      <button data-sekme="rezervasyonlar">Rezervasyonlarım</button>
+      <button data-sekme="konaklamalar">Konaklamalarım</button>
     </nav>
     <div class="yan-alt">
       <div><span class="kisi" id="kisi"></span><span class="rol" id="rol"></span></div>
       <button class="cikis" id="cikis">Çıkış</button>
     </div>
   </aside>
+
   <main class="icerik">
-    <section id="sekme-ana">
+    <!-- 1) Oda ara ve rezervasyon yap -->
+    <section id="sekme-ara">
       <div class="baslik-alan">
-        <h1>Hoş geldiniz</h1>
-        <p>Oda arama, rezervasyon ve geçmiş konaklamalarınız bir sonraki adımda bu sayfaya eklenecek.</p>
+        <h1>Oda ara</h1>
+        <p>Tarihleri seçin, o günlerde boş olan odaları görün ve rezervasyon yapın.</p>
+      </div>
+      <div class="bolum">
+        <form id="ara-form">
+          <div class="izgara">
+            <div><label for="a-giris">Giriş tarihi</label><input id="a-giris" type="date" required></div>
+            <div><label for="a-cikis">Çıkış tarihi</label><input id="a-cikis" type="date" required></div>
+            <div><label for="a-tip">Oda tipi</label><select id="a-tip"><option value="">Tümü</option></select></div>
+            <div><label for="a-kisi">Kişi sayısı</label><input id="a-kisi" type="number" min="1" max="20" value="2"></div>
+          </div>
+          <div class="satir"><button class="btn" type="submit" id="ara-dugme">Boş odaları ara</button></div>
+        </form>
+      </div>
+      <div class="bolum gizli" id="ara-sonuc-bolum">
+        <h2 id="ara-baslik">Müsait odalar</h2>
+        <div id="ara-sonuc"></div>
+      </div>
+    </section>
+
+    <!-- 2) Rezervasyonlarım -->
+    <section id="sekme-rezervasyonlar">
+      <div class="baslik-alan">
+        <h1>Rezervasyonlarım</h1>
+        <p>Yeni rezervasyonlar "beklemede" başlar ve resepsiyon onayladığında "onaylı" olur. Giriş günü gelen rezervasyon iptal edilemez.</p>
+      </div>
+      <div class="bolum">
+        <div class="satir" style="margin-top:0;margin-bottom:1rem">
+          <div style="min-width:200px"><label for="r-durum">Duruma göre</label>
+            <select id="r-durum">
+              <option value="">Tümü</option><option value="beklemede">Beklemede</option><option value="onayli">Onaylı</option>
+              <option value="tamamlandi">Tamamlandı</option><option value="iptal">İptal</option>
+            </select>
+          </div>
+        </div>
+        <div id="rez-liste"></div>
+      </div>
+    </section>
+
+    <!-- 3) Konaklamalarım -->
+    <section id="sekme-konaklamalar">
+      <div class="baslik-alan">
+        <h1>Konaklamalarım</h1>
+        <p>Şu anki ve geçmiş konaklamalarınız. Hesap düğmesi oda tutarını, aldığınız hizmetleri ve ödemeleri gösterir.</p>
+      </div>
+      <div class="bolum">
+        <div class="satir" style="margin-top:0;margin-bottom:1rem">
+          <div style="min-width:200px"><label for="k-durum">Duruma göre</label>
+            <select id="k-durum"><option value="">Tümü</option><option value="acik">Şu an kalıyorum</option><option value="kapali">Geçmiş</option></select>
+          </div>
+        </div>
+        <div id="kon-liste"></div>
+      </div>
+      <div class="bolum gizli" id="kon-detay-bolum">
+        <h2 id="kon-detay-baslik">Hesap</h2>
+        <div id="kon-detay"></div>
       </div>
     </section>
   </main>
 </div>
 <script src="js/api.js"></script>
-<script>
-  sayfaBaslat("misafir");
-  sekmeleriKur("ana");
-</script>
+<script src="js/misafir.js"></script>
 </body>
 </html>
