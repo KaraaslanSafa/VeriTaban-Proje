@@ -3,10 +3,11 @@
 Çalıştırma (proje kök klasöründen):
     python backend/app.py
 """
+import os
 import re
 
 import mysql.connector
-from flask import Flask, jsonify
+from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 
@@ -31,7 +32,9 @@ from utils.json_saglayici import OtelJSONSaglayici
 
 
 def create_app():
-    app = Flask(__name__)
+    # Frontend (düz HTML/JS) aynı sunucudan sunulur: http://127.0.0.1:5000
+    frontend_klasoru = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
+    app = Flask(__name__, static_folder=frontend_klasoru, static_url_path="")
     app.config.from_object(Config)
     app.json = OtelJSONSaglayici(app)
     CORS(app)
@@ -63,6 +66,10 @@ def create_app():
         if yanit.mimetype == "application/json":
             yanit.headers["Content-Type"] = "application/json; charset=utf-8"
         return yanit
+
+    @app.get("/")
+    def ana_sayfa():
+        return send_from_directory(app.static_folder, "index.html")
 
     @app.get("/api/saglik")
     def saglik():

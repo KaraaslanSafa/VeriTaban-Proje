@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Otel Sistemi - Misafir</title>
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<header class="ust">
+  <div class="marka">Otel <span>Rezervasyon</span></div>
+  <span class="rozet">Misafir</span>
+  <div class="bosluk"></div>
+  <span class="kisi" id="kisi"></span>
+  <button class="cikis" id="cikis">Çıkış</button>
+</header>
+<div class="kap">
+  <div class="kart">
+    <h2>Hoş geldiniz</h2>
+    <p>Giriş başarılı. Bu sayfanın ekranları sıradaki adımlarda eklenecek.</p>
+    <button class="btn" id="test">API bağlantısını dene (/api/auth/me)</button>
+    <pre id="sonuc" style="margin-top:1rem"></pre>
+  </div>
+</div>
+<script src="js/api.js"></script>
+<script>
+  sayfaBaslat("misafir");
+  document.getElementById("test").onclick = (e) => kilitle(e.target, async () => {
+    document.getElementById("sonuc").textContent = JSON.stringify(await apiGet("/api/auth/me"), null, 2);
+  });
+</script>
+</body>
+</html>
