@@ -30,7 +30,7 @@ class MisafirRepository(BaseRepository):
 
         toplam = self._bir("SELECT COUNT(*) AS n FROM Misafir" + nerede, parametreler)["n"]
         satirlar = self._tum(
-            "SELECT * FROM Misafir" + nerede + " ORDER BY soyad, ad, misafir_id LIMIT %s OFFSET %s",
+            "SELECT * FROM Misafir" + nerede + " ORDER BY misafir_id DESC LIMIT %s OFFSET %s",
             parametreler + [limit, offset])
         return toplam, [Misafir.satirdan(s) for s in satirlar]
 

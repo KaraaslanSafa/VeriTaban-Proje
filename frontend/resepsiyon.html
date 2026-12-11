@@ -13,30 +13,21 @@
 <div class="kabuk">
   <aside class="yan">
     <div class="marka">Otel<small>Rezervasyon sistemi</small></div>
-    <nav class="sekmeler">
-      <button data-sekme="pano">Oda panosu</button>
-    </nav>
+    <nav class="sekmeler"></nav>
     <div class="yan-alt">
       <div><span class="kisi" id="kisi"></span><span class="rol" id="rol"></span></div>
       <button class="cikis" id="cikis">Çıkış</button>
     </div>
   </aside>
-  <main class="icerik">
-    <section id="sekme-pano">
-      <div class="baslik-alan">
-        <h1>Oda panosu</h1>
-        <p>Odaların şu anki durumu. Etiketin rengi odanın durumunu gösterir.</p>
-      </div>
-      <div class="bolum"><div id="pano-icerik"></div></div>
-    </section>
-  </main>
+  <main class="icerik" id="icerik"></main>
 </div>
 <script src="js/api.js"></script>
 <script src="js/pano.js"></script>
+<script src="js/personel-ekranlari.js"></script>
 <script>
   sayfaBaslat("resepsiyon");
-  document.addEventListener("sekme-acildi", (e) => { if (e.detail === "pano") panoYukle(); });
-  sekmeleriKur("pano");
+  PersonelEkranlari.kur();
+  sekmeleriKur("bugun");
 </script>
 </body>
 </html>

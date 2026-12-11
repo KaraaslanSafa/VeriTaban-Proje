@@ -153,3 +153,19 @@ td.sag,th.sag{text-align:right;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* ---------- Menü grubu, grafik, kayıt formu ---------- */
+.sekmeler .grup{color:#8fb0ac;font-size:.82rem;padding:1.1rem .9rem .3rem;border-top:1px solid #ffffff1f;margin-top:.7rem}
+.grafik-kap{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:2rem;margin:1rem 0 2rem}
+.grafik-kap h3{font-size:1.05rem;margin-bottom:.4rem}
+.grafik{width:100%;height:auto;display:block}
+.grafik text{font-family:var(--sans);font-size:11px;fill:var(--soluk)}
+.grafik .cizgi{stroke:var(--cizgi);stroke-width:1}
+.grafik rect.cubuk{fill:var(--deniz)}
+.grafik rect.cubuk.pirinc{fill:var(--pirinc)}
+.grafik rect.cubuk:hover{opacity:.8}
+.grafik .deger{fill:var(--murekkep);font-weight:600}
+.duzenle-kutu{background:var(--beyaz);border:1px solid var(--cizgi);border-radius:8px;padding:1rem;margin-bottom:1.2rem}
+.duzenle-kutu h3{font-size:1.05rem;margin-bottom:.8rem}
+.degisim{font-size:.88rem}
+.degisim s{color:var(--soluk)}

@@ -97,20 +97,34 @@ def eposta_coz(deger, alan_adi="eposta"):
 
 
 def opsiyonel_telefon(deger, alan_adi="telefon"):
-    """Boşsa None; doluysa 7-20 karakterlik telefon numarası (rakam, +, boşluk, -, parantez)."""
+    """Boşsa None. Doluysa Türkiye cep/sabit numarası: 10 haneli, 0 ile başlamaz (5xx xxx xx xx).
+    Boşluk, tire, parantez, başa 0 / 90 / +90 konulması kabul edilir; kaydedilen değer yalnızca 10 rakamdır."""
     if deger is None or str(deger).strip() == "":
         return None
     metin = str(deger).strip()
-    if not _TELEFON.match(metin):
-        raise UygulamaHatasi(f"'{alan_adi}' geçerli bir telefon numarası olmalıdır.")
-    return metin
+    if not re.fullmatch(r"\+?[0-9 ()\-]+", metin):
+        raise UygulamaHatasi(f"'{alan_adi}' yalnızca rakam, boşluk, tire ve parantez içermelidir.")
+    rakamlar = re.sub(r"\D", "", metin)
+    if rakamlar.startswith("90") and len(rakamlar) == 12:
+        rakamlar = rakamlar[2:]
+    elif rakamlar.startswith("0") and len(rakamlar) == 11:
+        rakamlar = rakamlar[1:]
+    if len(rakamlar) != 10 or rakamlar.startswith("0"):
+        raise UygulamaHatasi(
+            f"'{alan_adi}' 10 haneli olmalıdır (başında 0 olmadan, örn. 555 444 33 22).")
+    return rakamlar
 
 
 def kimlik_no_coz(deger, alan_adi="tc_pasaport_no"):
-    """TC kimlik ya da pasaport numarası: 5-20 harf/rakam. Büyük harfe çevrilir."""
+    """Yalnızca rakamlardan oluşuyorsa TC kimlik numarasıdır: tam 11 hane, 0 ile başlamaz.
+    Harf içeriyorsa pasaport numarası kabul edilir: 5-20 harf/rakam. Büyük harfe çevrilir."""
     metin = zorunlu_metin(deger, alan_adi, 20)
     if not _KIMLIK_NO.match(metin):
         raise UygulamaHatasi(f"'{alan_adi}' 5-20 karakterlik harf ve rakamlardan oluşmalıdır.")
+    if metin.isdigit() and (len(metin) != 11 or metin.startswith("0")):
+        raise UygulamaHatasi(
+            f"'{alan_adi}' TC kimlik numarası olarak 11 haneli olmalı ve 0 ile başlamamalıdır. "
+            "Yabancı misafirler pasaport numarasını (harf içeren) girebilir.")
     return metin.upper()
 
 
