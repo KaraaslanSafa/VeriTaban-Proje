@@ -4,30 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Otel Sistemi - Yönetici</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap&subset=latin-ext" rel="stylesheet">
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
-<header class="ust">
-  <div class="marka">Otel <span>Rezervasyon</span></div>
-  <span class="rozet">Yönetici</span>
-  <div class="bosluk"></div>
-  <span class="kisi" id="kisi"></span>
-  <button class="cikis" id="cikis">Çıkış</button>
-</header>
-<div class="kap">
-  <div class="kart">
-    <h2>Hoş geldiniz</h2>
-    <p>Giriş başarılı. Bu sayfanın ekranları sıradaki adımlarda eklenecek.</p>
-    <button class="btn" id="test">API bağlantısını dene (/api/auth/me)</button>
-    <pre id="sonuc" style="margin-top:1rem"></pre>
-  </div>
+<div class="kabuk">
+  <aside class="yan">
+    <div class="marka">Otel<small>Rezervasyon sistemi</small></div>
+    <nav class="sekmeler">
+      <button data-sekme="pano">Oda panosu</button>
+    </nav>
+    <div class="yan-alt">
+      <div><span class="kisi" id="kisi"></span><span class="rol" id="rol"></span></div>
+      <button class="cikis" id="cikis">Çıkış</button>
+    </div>
+  </aside>
+  <main class="icerik">
+    <section id="sekme-pano">
+      <div class="baslik-alan">
+        <h1>Oda panosu</h1>
+        <p>Odaların şu anki durumu. Etiketin rengi odanın durumunu gösterir.</p>
+      </div>
+      <div class="bolum"><div id="pano-icerik"></div></div>
+    </section>
+  </main>
 </div>
 <script src="js/api.js"></script>
+<script src="js/pano.js"></script>
 <script>
   sayfaBaslat("yonetici");
-  document.getElementById("test").onclick = (e) => kilitle(e.target, async () => {
-    document.getElementById("sonuc").textContent = JSON.stringify(await apiGet("/api/auth/me"), null, 2);
-  });
+  document.addEventListener("sekme-acildi", (e) => { if (e.detail === "pano") panoYukle(); });
+  sekmeleriKur("pano");
 </script>
 </body>
 </html>

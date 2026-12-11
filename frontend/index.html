@@ -4,15 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Otel Rezervasyon Sistemi - Giriş</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap&subset=latin-ext" rel="stylesheet">
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
 <div class="giris-sayfa">
-  <div class="giris-kutu">
-    <h1>Otel Rezervasyon Sistemi</h1>
-    <div class="alt">Rezervasyon ve konaklama yönetimi</div>
+  <section class="form-yan">
+    <div class="giris-kutu">
+      <div class="logo">Otel</div>
+      <div class="alt">Rezervasyon sistemi</div>
 
-    <div class="sek">
+      <div class="sek">
       <button id="sek-giris" class="aktif">Giriş yap</button>
       <button id="sek-kayit">Misafir kaydı</button>
     </div>
@@ -33,15 +37,16 @@
       <div class="alan"><label for="k-tc">TC / Pasaport no</label><input id="k-tc" required minlength="5" maxlength="20"></div>
       <div class="alan"><label for="k-eposta">E-posta</label><input id="k-eposta" type="email" required></div>
       <div class="ikili">
-        <div class="alan"><label for="k-tel">Telefon (isteğe bağlı)</label><input id="k-tel" type="tel"></div>
-        <div class="alan"><label for="k-dogum">Doğum tarihi (isteğe bağlı)</label><input id="k-dogum" type="date"></div>
+        <div class="alan"><label for="k-tel">Telefon</label><input id="k-tel" type="tel" placeholder="İsteğe bağlı"></div>
+        <div class="alan"><label for="k-dogum">Doğum tarihi</label><input id="k-dogum" type="date"></div>
       </div>
       <div class="alan"><label for="k-parola">Parola (en az 8 karakter, harf ve rakam)</label><input id="k-parola" type="password" required minlength="8" autocomplete="new-password"></div>
       <button class="btn" style="width:100%" type="submit">Kayıt ol</button>
     </form>
 
-    <div class="ipucu">Personel hesapları yönetici tarafından açılır.</div>
-  </div>
+      <div class="ipucu">Personel hesapları yönetici tarafından açılır.</div>
+    </div>
+  </section>
 </div>
 <script src="js/api.js"></script>
 <script src="js/giris.js"></script>

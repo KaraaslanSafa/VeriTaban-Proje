@@ -120,6 +120,8 @@ function sayfaBaslat(izinliRol) {
   if (k.rol !== izinliRol) { location.href = ROL_SAYFASI[k.rol] || "index.html"; return null; }
   const kisi = document.getElementById("kisi");
   if (kisi) kisi.textContent = k.kullanici_adi;
+  const rol = document.getElementById("rol");
+  if (rol) rol.textContent = { misafir: "Misafir", resepsiyon: "Resepsiyon", yonetici: "Yönetici" }[k.rol] || k.rol;
   const cikis = document.getElementById("cikis");
   if (cikis) cikis.onclick = () => { Oturum.temizle(); location.href = "index.html"; };
   return k;
