@@ -113,16 +113,64 @@ function tabloYap(sutunlar, satirlar, bosMesaj) {
   return h + "</tbody></table></div>";
 }
 
-/* Korumalı sayfaların başlangıcı: rol kontrolü, üst çubuk, çıkış, sekmeler */
+/* Menü ikonları (24x24, çizgi stili) */
+const IKON = {
+  rapor: '<path d="M3 3v18h18"/><path d="M7 15v3M12 9v9M17 5v13"/>',
+  pano: '<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+  bugun: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4M9 15.5l2 2 4-4"/>',
+  rezervasyonlar: '<rect x="5" y="5" width="14" height="16" rx="2.5"/><path d="M9 3h6v4H9zM9 12h6M9 16h4"/>',
+  konaklamalar: '<path d="M3 19V8M21 19v-6a3 3 0 0 0-3-3h-7v5M3 15h18"/><circle cx="7" cy="11.5" r="1.8"/>',
+  misafirler: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 5a3.2 3.2 0 0 1 0 6M18 14.8c2 .6 3.2 2.3 3.5 5.2"/>',
+  temizlik: '<path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+  odalar: '<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18"/><circle cx="14.5" cy="12.5" r=".9"/>',
+  tipler: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  sezonlar: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  hizmetler: '<path d="M4 19h16M5 16a7 7 0 0 1 14 0z"/><path d="M12 6v2M10 6h4"/>',
+  personel: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.5 16c.5-1.7 1.9-2.5 3.5-2.5s3 .8 3.5 2.5M15 10h3.5M15 14h3.5"/>',
+  loglar: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  ara: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',
+  cikis: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+};
+const ikonSvg = (ad) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IKON[ad] || IKON.pano) + "</svg>";
+
+/* Kenar menüye düğme / ayırıcı ekler */
+function navEkle(ad, etiket) {
+  const d = document.createElement("button");
+  d.dataset.sekme = ad;
+  d.dataset.etiket = etiket;
+  d.setAttribute("aria-label", etiket);
+  d.innerHTML = ikonSvg(ad) + '<span class="et"></span>';
+  d.querySelector(".et").textContent = etiket;
+  document.querySelector(".sekmeler").appendChild(d);
+}
+function navAyirac() {
+  const d = document.createElement("div");
+  d.className = "ayirac";
+  document.querySelector(".sekmeler").appendChild(d);
+}
+
+/* Korumalı sayfaların başlangıcı: rol kontrolü, avatar, çıkış */
 function sayfaBaslat(izinliRol) {
   const k = Oturum.kullanici();
   if (!Oturum.jeton() || !k) { location.href = "index.html"; return null; }
   if (k.rol !== izinliRol) { location.href = ROL_SAYFASI[k.rol] || "index.html"; return null; }
-  const kisi = document.getElementById("kisi");
-  if (kisi) kisi.textContent = k.kullanici_adi;
-  const rol = document.getElementById("rol");
-  if (rol) rol.textContent = { misafir: "Misafir", resepsiyon: "Resepsiyon", yonetici: "Yönetici" }[k.rol] || k.rol;
+  const rolAdi = { misafir: "Misafir", resepsiyon: "Resepsiyon", yonetici: "Yönetici" }[k.rol] || k.rol;
+  const avatar = document.getElementById("avatar");
+  if (avatar) {
+    avatar.textContent = (k.kullanici_adi || "?").charAt(0).toUpperCase();
+    const profil = document.createElement("div");
+    profil.className = "profil";
+    avatar.replaceWith(profil);
+    profil.appendChild(avatar);
+    const kisi = document.createElement("div");
+    kisi.className = "kisi";
+    const ad = document.createElement("b"); ad.textContent = k.kullanici_adi;
+    const rl = document.createElement("small"); rl.textContent = rolAdi;
+    kisi.append(ad, rl);
+    profil.appendChild(kisi);
+  }
   const cikis = document.getElementById("cikis");
+  if (cikis) cikis.insertAdjacentHTML("beforeend", '<span class="et">Çıkış yap</span>');
   if (cikis) cikis.onclick = () => { Oturum.temizle(); location.href = "index.html"; };
   return k;
 }

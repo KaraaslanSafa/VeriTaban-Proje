@@ -2,16 +2,18 @@
 from repositories.konaklama_hizmeti_repository import KonaklamaHizmetiRepository
 from repositories.konaklama_repository import KonaklamaRepository
 from repositories.odeme_repository import OdemeRepository
+from services.konaklama_hizmeti_service import KonaklamaHizmetiService
 from services.konaklama_service import KONAKLAMA_DURUMLARI
 from utils.dogrulama import sinirli_tamsayi
 from utils.hatalar import BulunamadiHatasi, UygulamaHatasi
 
 
 class MisafirKonaklamaService:
-    def __init__(self, konaklama_repo=None, hizmet_repo=None, odeme_repo=None):
+    def __init__(self, konaklama_repo=None, hizmet_repo=None, odeme_repo=None, hizmet_servisi=None):
         self._konaklamalar = konaklama_repo or KonaklamaRepository()
         self._hizmetler = hizmet_repo or KonaklamaHizmetiRepository()
         self._odemeler = odeme_repo or OdemeRepository()
+        self._hizmet_servisi = hizmet_servisi or KonaklamaHizmetiService(konaklama_repo=self._konaklamalar)
 
     def listele(self, kullanici, filtreler):
         """Giriş yapan misafirin konaklamaları, en yeniden eskiye.
@@ -44,3 +46,11 @@ class MisafirKonaklamaService:
             "hizmetler": [h.sozluk() for h in hizmetler],
             "odemeler": [o.sozluk() for o in odemeler],
         }
+
+    def hizmet_al(self, kullanici, konaklama_id, veri):
+        """Misafir, kendi açık konaklamasına ek hizmet ekler (fiyat satış anında kopyalanır).
+        Kuralları (açık konaklama, geçerli hizmet, adet) KonaklamaHizmetiService denetler."""
+        konaklama = self._konaklamalar.bul_id(konaklama_id)
+        if konaklama is None or konaklama.misafir_id != kullanici["misafir_id"]:
+            raise BulunamadiHatasi("Konaklama bulunamadı.")
+        return self._hizmet_servisi.ekle(konaklama_id, veri)

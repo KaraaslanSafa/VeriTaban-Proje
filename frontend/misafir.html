@@ -6,30 +6,35 @@
 <title>Otel Sistemi - Misafir</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap&subset=latin-ext" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap&subset=latin-ext" rel="stylesheet">
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
 <div class="kabuk">
   <aside class="yan">
-    <div class="marka">Otel<small>Rezervasyon sistemi</small></div>
-    <nav class="sekmeler">
-      <button data-sekme="ara">Oda ara</button>
-      <button data-sekme="rezervasyonlar">Rezervasyonlarım</button>
-      <button data-sekme="konaklamalar">Konaklamalarım</button>
-    </nav>
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a1 1 0 0 1 1 1v12a6 6 0 0 1-12 0V4a1 1 0 0 1 1-1z"/><circle cx="12" cy="7.2" r="1.4"/><path d="M9.5 13h5M9.5 16h3"/></svg></div>
+    <nav class="sekmeler"></nav>
     <div class="yan-alt">
-      <div><span class="kisi" id="kisi"></span><span class="rol" id="rol"></span></div>
-      <button class="cikis" id="cikis">Çıkış</button>
+      <div class="avatar" id="avatar" tabindex="0">?</div>
+      <button class="cikis" id="cikis" data-etiket="Çıkış yap" aria-label="Çıkış yap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
     </div>
   </aside>
-
-  <main class="icerik">
+  <main class="icerik" id="icerik">
     <!-- 1) Oda ara ve rezervasyon yap -->
     <section id="sekme-ara">
-      <div class="baslik-alan">
-        <h1>Oda ara</h1>
-        <p>Tarihleri seçin, o günlerde boş olan odaları görün ve rezervasyon yapın.</p>
+      <div class="hero">
+        <div class="hero-yazi">
+          <h1>Konforlu bir konaklama için odanızı seçin</h1>
+          <p>Tarihleri seçin, o günlerde boş olan odaları görün ve rezervasyon yapın.</p>
+        </div>
+        <svg class="hero-sehir" viewBox="0 0 420 160" aria-hidden="true">
+          <circle cx="330" cy="40" r="26" fill="#fde5a6"/>
+          <rect x="20" y="70" width="60" height="90" rx="4" fill="#9cc6f0"/><rect x="92" y="40" width="70" height="120" rx="4" fill="#6fa8e6"/>
+          <rect x="176" y="18" width="84" height="142" rx="4" fill="#fff"/><rect x="176" y="18" width="84" height="12" rx="4" fill="#1c5fb0"/>
+          <rect x="274" y="56" width="64" height="104" rx="4" fill="#8bbaf0"/><rect x="352" y="84" width="56" height="76" rx="4" fill="#b4d5f6"/>
+          <g fill="#f5b942"><rect x="188" y="44" width="14" height="16" rx="2"/><rect x="214" y="44" width="14" height="16" rx="2"/><rect x="240" y="70" width="14" height="16" rx="2"/><rect x="188" y="96" width="14" height="16" rx="2"/><rect x="214" y="122" width="14" height="16" rx="2"/><rect x="104" y="64" width="12" height="14" rx="2"/><rect x="132" y="92" width="12" height="14" rx="2"/><rect x="286" y="82" width="12" height="14" rx="2"/></g>
+          <g fill="#2b7de0" opacity=".55"><rect x="214" y="70" width="14" height="16" rx="2"/><rect x="240" y="44" width="14" height="16" rx="2"/><rect x="214" y="96" width="14" height="16" rx="2"/><rect x="188" y="122" width="14" height="16" rx="2"/></g>
+        </svg>
       </div>
       <div class="bolum">
         <form id="ara-form">
@@ -46,6 +51,22 @@
         <h2 id="ara-baslik">Müsait odalar</h2>
         <div id="ara-sonuc"></div>
       </div>
+    </section>
+
+    <!-- Hizmetler -->
+    <section id="sekme-hizmetler">
+      <div class="baslik-alan">
+        <h1>Hizmetlerimiz</h1>
+        <p>Konaklamanız sırasında alabileceğiniz ek hizmetler. "Hizmet al" dediğiniz hizmet hesabınıza eklenir ve "Konaklamalarım" bölümünde görünür. Hizmet alabilmek için check-in yapılmış bir konaklamanız olmalı.</p>
+      </div>
+      <div class="bolum" id="hizmet-konaklama">
+        <div class="satir" style="margin-top:0">
+          <div style="min-width:260px;flex:1;max-width:420px"><label for="h-konaklama">Hizmetin ekleneceği konaklama</label>
+            <select id="h-konaklama"></select></div>
+          <div class="soluk" id="h-not" style="align-self:end;padding-bottom:.7rem"></div>
+        </div>
+      </div>
+      <div id="hizmet-liste" class="kart-izgara"></div>
     </section>
 
     <!-- 2) Rezervasyonlarım -->
@@ -89,6 +110,7 @@
   </main>
 </div>
 <script src="js/api.js"></script>
+<script src="js/gorseller.js"></script>
 <script src="js/misafir.js"></script>
 </body>
 </html>

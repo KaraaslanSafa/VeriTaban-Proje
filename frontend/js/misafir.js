@@ -1,6 +1,10 @@
 /* Misafir ekranları: oda arama + rezervasyon, rezervasyonlarım (iptal), konaklamalarım (hesap) */
 (function () {
   sayfaBaslat("misafir");
+  navEkle("ara", "Oda ara");
+  navEkle("hizmetler", "Hizmetler");
+  navEkle("rezervasyonlar", "Rezervasyonlarım");
+  navEkle("konaklamalar", "Konaklamalarım");
   const $ = (id) => document.getElementById(id);
 
   const DURUM_ADI = { beklemede: "Beklemede", onayli: "Onaylı", tamamlandi: "Tamamlandı", iptal: "İptal" };
@@ -46,15 +50,14 @@
       sonArama = { giris: v.giris, cikis: v.cikis, kisi: Number($("a-kisi").value) || 1, gece: v.gece_sayisi };
       $("ara-sonuc-bolum").classList.remove("gizli");
       $("ara-baslik").textContent = v.oda_sayisi + " müsait oda · " + tarih(v.giris) + " – " + tarih(v.cikis) + " (" + v.gece_sayisi + " gece)";
-      $("ara-sonuc").innerHTML = tabloYap([
-        { baslik: "Oda", goster: (o) => "<b>" + kacis(o.oda_no) + "</b>" },
-        { baslik: "Tip", alan: "tip_adi" },
-        { baslik: "Kat", alan: "kat" },
-        { baslik: "Kapasite", goster: (o) => kacis(o.kapasite) + " kişi" },
-        { baslik: "Açıklama", goster: (o) => kacis(o.aciklama || "") },
-        { baslik: "Toplam tutar", sag: true, goster: (o) => "<b>" + para(o.toplam_tutar) + "</b>" },
-        { baslik: "", sag: true, goster: (o) => '<button class="btn kucuk" data-rez="' + o.oda_id + '">Rezervasyon yap</button>' },
-      ], v.odalar, "Bu tarihlerde uygun oda bulunamadı. Tarihleri veya oda tipini değiştirmeyi deneyin.");
+      $("ara-sonuc").innerHTML = v.odalar.length
+        ? '<div class="kart-izgara">' + v.odalar.map((o) =>
+            '<article class="oda-kart"><div class="gorsel-kutu">' + Gorsel.oda(o.tip_adi) + '<span class="etiket">' + kacis(o.tip_adi) + "</span></div>" +
+            '<div class="kart-ic"><div class="kart-ust"><h3>Oda ' + kacis(o.oda_no) + '</h3><span class="soluk">' + kacis(o.kat) + ". kat · " + kacis(o.kapasite) + " kişilik</span></div>" +
+            (o.aciklama ? '<p class="soluk">' + kacis(o.aciklama) + "</p>" : "") +
+            '<div class="kart-alt"><div><small>Toplam (' + v.gece_sayisi + ' gece)</small><b>' + para(o.toplam_tutar) + '</b></div>' +
+            '<button class="btn kucuk" data-rez="' + o.oda_id + '">Rezervasyon yap</button></div></div></article>').join("") + "</div>"
+        : '<div class="bos-mesaj">Bu tarihlerde uygun oda bulunamadı. Tarihleri veya oda tipini değiştirmeyi deneyin.</div>';
     });
   };
 
@@ -135,34 +138,115 @@
     if (!d) return;
     kilitle(d, async () => {
       const v = await apiGet("/api/konaklamalar/benim/" + d.dataset.hesap);
-      const h = v.hesap;
-      $("kon-detay-baslik").textContent = "Oda " + v.konaklama.oda_no + " · hesap" + (v.hesap_kesin ? "" : " (tahmini, çıkış yapılınca kesinleşir)");
+      let rez = null;
+      try {
+        const r = await apiGet("/api/rezervasyonlar/benim" + sorgu({ limit: 200 }));
+        rez = (r.rezervasyonlar || []).find((x) => x.rezervasyon_id === v.konaklama.rezervasyon_id) || null;
+      } catch (e) { /* rezervasyon bilgisi olmadan da hesap gösterilir */ }
+      const h = v.hesap, k = v.konaklama;
+      const gun = (a, b) => Math.round((new Date(String(b).slice(0, 10)) - new Date(String(a).slice(0, 10))) / 86400000);
+      const gece = rez ? gun(rez.giris_tarihi, rez.cikis_tarihi) : null;
+      const toplam = Number(h.toplam_tutar) || 0, odenen = Number(h.odenen_tutar) || 0;
+      const yuzde = toplam > 0 ? Math.min(100, Math.round((odenen / toplam) * 100)) : 0;
+      const bilgi = (et, de) => "<div><span>" + et + "</span><b>" + de + "</b></div>";
+      $("kon-detay-baslik").textContent = "Oda " + k.oda_no + " · hesap";
       $("kon-detay").innerHTML =
-        '<div class="ozet">' +
-        "<div><b>" + para(h.oda_tutari) + "</b><span>Oda tutarı</span></div>" +
-        "<div><b>" + para(h.hizmet_tutari) + "</b><span>Hizmetler</span></div>" +
-        "<div><b>" + para(h.toplam_tutar) + "</b><span>Toplam</span></div>" +
-        "<div><b>" + para(h.odenen_tutar) + "</b><span>Ödenen</span></div>" +
-        "<div><b>" + para(h.kalan_tutar) + "</b><span>Kalan</span></div></div>" +
-        "<h3 style='margin-top:1rem'>Aldığınız hizmetler</h3>" +
+        '<div class="hesap-baslik"><span class="durum ' + (v.hesap_kesin ? "bos" : "temizlikte") + '">' +
+        (v.hesap_kesin ? "Hesap kesinleşti" : "Tahmini hesap · çıkış yapılınca kesinleşir") + "</span></div>" +
+        '<div class="bilgi-izgara">' +
+        bilgi("Konaklama no", "#" + kacis(k.konaklama_id)) +
+        bilgi("Giriş yapılan", tarihSaat(k.gercek_giris)) +
+        bilgi(k.gercek_cikis ? "Çıkış yapılan" : "Planlanan çıkış", k.gercek_cikis ? tarihSaat(k.gercek_cikis) : (rez ? tarih(rez.cikis_tarihi) : "-")) +
+        bilgi("Gece sayısı", gece !== null ? gece + " gece" : "-") +
+        (rez ? bilgi("Kişi sayısı", kacis(rez.kisi_sayisi) + " kişi") : "") +
+        (gece ? bilgi("Ortalama gecelik", para(Number(h.oda_tutari) / gece)) : "") +
+        "</div>" +
+        '<h3 class="alt-baslik">Hesap dökümü</h3>' +
+        '<div class="dokum">' +
+        '<div class="dokum-satir"><span>Oda konaklaması' + (gece ? " (" + gece + " gece)" : "") + "</span><b>" + para(h.oda_tutari) + "</b></div>" +
+        v.hizmetler.map((x) => '<div class="dokum-satir"><span>' + kacis(x.hizmet_adi) + " × " + kacis(x.adet) +
+          ' <small>(' + para(x.birim_fiyat) + " birim)</small></span><b>" + para(x.tutar) + "</b></div>").join("") +
+        '<div class="dokum-satir ara"><span>Toplam</span><b>' + para(h.toplam_tutar) + "</b></div>" +
+        '<div class="dokum-satir"><span>Ödenen</span><b class="yesil">− ' + para(h.odenen_tutar) + "</b></div>" +
+        '<div class="dokum-satir son"><span>Kalan borç</span><b>' + para(h.kalan_tutar) + "</b></div></div>" +
+        '<div class="ilerleme" title="Ödeme durumu"><div style="width:' + yuzde + '%"></div></div>' +
+        '<p class="soluk" style="margin:.3rem 0 0">Ödenen: %' + yuzde + " (" + para(h.odenen_tutar) + " / " + para(h.toplam_tutar) + ")</p>" +
+        '<h3 class="alt-baslik">Aldığınız hizmetler</h3>' +
         tabloYap([
           { baslik: "Hizmet", alan: "hizmet_adi" }, { baslik: "Adet", alan: "adet" },
           { baslik: "Birim fiyat", sag: true, goster: (x) => para(x.birim_fiyat) },
           { baslik: "Tutar", sag: true, goster: (x) => para(x.tutar) },
-        ], v.hizmetler, "Ek hizmet alınmadı.") +
-        "<h3 style='margin-top:1.4rem'>Ödemeler</h3>" +
+        ], v.hizmetler, "Ek hizmet alınmadı. \"Hizmetler\" sekmesinden hizmet alabilirsiniz.") +
+        '<h3 class="alt-baslik">Ödemeler</h3>' +
         tabloYap([
-          { baslik: "Tarih", goster: (x) => tarihSaat(x.tarih) }, { baslik: "Tür", alan: "odeme_turu" },
+          { baslik: "Tarih", goster: (x) => tarihSaat(x.tarih) },
+          { baslik: "Tür", goster: (x) => x.odeme_turu === "nakit" ? "Nakit" : x.odeme_turu === "kart" ? "Kart" : kacis(x.odeme_turu) },
           { baslik: "Tutar", sag: true, goster: (x) => para(x.tutar) },
-        ], v.odemeler, "Henüz ödeme yok.");
+        ], v.odemeler, "Henüz ödeme yok. Ödemeler resepsiyonda alınır.");
       $("kon-detay-bolum").classList.remove("gizli");
       $("kon-detay-bolum").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  };
+
+  // ---------- Hizmetler ----------
+  let hizmetKatalog = null;
+  let acikKonaklamalar = [];
+
+  function hizmetKartlari() {
+    const kutu = $("hizmet-liste");
+    const alabilir = acikKonaklamalar.length > 0;
+    kutu.innerHTML = hizmetKatalog.length ? hizmetKatalog.map((h) =>
+      '<article class="oda-kart"><div class="gorsel-kutu">' + Gorsel.hizmet(h.hizmet_adi) + "</div>" +
+      '<div class="kart-ic"><div class="kart-ust"><h3>' + kacis(h.hizmet_adi) + "</h3></div>" +
+      '<div class="kart-alt"><div><small>Birim fiyat</small><b>' + para(h.birim_fiyat) + "</b></div>" +
+      '<div class="adet-al"><input type="number" min="1" max="20" value="1" aria-label="Adet" id="adet-' + h.hizmet_id + '">' +
+      '<button class="btn kucuk" data-al="' + h.hizmet_id + '"' + (alabilir ? "" : " disabled") + ">Hizmet al</button></div></div></div></article>").join("")
+      : '<div class="bos-mesaj">Şu an listelenen ek hizmet yok.</div>';
+  }
+
+  async function hizmetleriYukle() {
+    const kutu = $("hizmet-liste");
+    if (!hizmetKatalog) kutu.innerHTML = '<div class="bos-mesaj">Yükleniyor…</div>';
+    try {
+      const [katalog, kon] = await Promise.all([
+        apiGet("/api/ek-hizmetler"),
+        apiGet("/api/konaklamalar/benim" + sorgu({ durum: "acik" })),
+      ]);
+      hizmetKatalog = katalog.hizmetler || [];
+      acikKonaklamalar = kon.konaklamalar || [];
+      const sec = $("h-konaklama");
+      const onceki = sec.value;
+      sec.innerHTML = acikKonaklamalar.map((k) =>
+        '<option value="' + k.konaklama_id + '">Oda ' + kacis(k.oda_no) + " · giriş " + tarihSaat(k.gercek_giris) + "</option>").join("");
+      if (onceki && acikKonaklamalar.some((k) => String(k.konaklama_id) === onceki)) sec.value = onceki;
+      sec.disabled = acikKonaklamalar.length === 0;
+      if (!acikKonaklamalar.length) sec.innerHTML = '<option value="">Şu an açık konaklamanız yok</option>';
+      $("h-not").textContent = acikKonaklamalar.length
+        ? "Seçtiğiniz hizmet bu konaklamanın hesabına eklenir."
+        : "Hizmet almak için resepsiyonda check-in yapılmış bir konaklamanız olmalı.";
+      hizmetKartlari();
+    } catch (e) { kutu.innerHTML = '<div class="bos-mesaj">' + kacis(e.message) + "</div>"; }
+  }
+
+  $("hizmet-liste").onclick = (e) => {
+    const d = e.target.closest("button[data-al]");
+    if (!d || d.disabled) return;
+    const hizmet = hizmetKatalog.find((h) => String(h.hizmet_id) === d.dataset.al);
+    const konId = $("h-konaklama").value;
+    if (!hizmet || !konId) return;
+    const adet = Math.max(1, Math.min(20, parseInt($("adet-" + hizmet.hizmet_id).value, 10) || 1));
+    const oda = $("h-konaklama").selectedOptions[0].textContent.split(" · ")[0];
+    if (!confirm(adet + " × " + hizmet.hizmet_adi + " (" + oda + ")\nTutar: " + para(Number(hizmet.birim_fiyat) * adet) + "\n\nHesabınıza eklensin mi?")) return;
+    kilitle(d, async () => {
+      await apiPost("/api/konaklamalar/benim/" + konId + "/hizmetler", { hizmet_id: hizmet.hizmet_id, adet });
+      basari(hizmet.hizmet_adi + " hesabınıza eklendi.");
     });
   };
 
   // ---------- Sekme akışı ----------
   function sekmeAc(ad) { document.querySelector('.sekmeler button[data-sekme="' + ad + '"]').click(); }
   document.addEventListener("sekme-acildi", (e) => {
+    if (e.detail === "hizmetler") hizmetleriYukle();
     if (e.detail === "rezervasyonlar") rezervasyonlariYukle();
     if (e.detail === "konaklamalar") konaklamalariYukle();
   });

@@ -8,10 +8,7 @@ const PersonelEkranlari = (function () {
   const yoneticiMi = () => (Oturum.kullanici() || {}).rol === "yonetici";
 
   function sekmeVeBolum(ad, etiket, baslik, aciklama, icerik) {
-    const dugme = document.createElement("button");
-    dugme.dataset.sekme = ad;
-    dugme.textContent = etiket;
-    document.querySelector(".sekmeler").appendChild(dugme);
+    navEkle(ad, etiket);
     const s = document.createElement("section");
     s.id = "sekme-" + ad;
     s.innerHTML = '<div class="baslik-alan"><h1>' + kacis(baslik) + "</h1><p>" + kacis(aciklama) + "</p></div>" + icerik;

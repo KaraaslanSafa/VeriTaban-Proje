@@ -20,3 +20,13 @@ def benim_konaklamalarim():
 def benim_konaklama_detay(konaklama_id):
     """Konaklama, hesap özeti, hizmetler ve ödemeler."""
     return jsonify(_servis.detay(mevcut_kullanici(), konaklama_id))
+
+
+@misafir_konaklama_bp.post("/benim/<int:konaklama_id>/hizmetler")
+@rol_gerekli("misafir")
+def benim_hizmet_al(konaklama_id):
+    """Gövde (JSON): {"hizmet_id": 3, "adet": 2}. Yalnızca kendi açık konaklamasına."""
+    veri = request.get_json(silent=True)
+    if not isinstance(veri, dict):
+        veri = {}
+    return jsonify(_servis.hizmet_al(mevcut_kullanici(), konaklama_id, veri)), 201

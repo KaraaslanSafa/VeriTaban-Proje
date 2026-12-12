@@ -4,40 +4,60 @@ const YoneticiEkranlari = (function () {
   const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
 
   function sekmeVeBolum(ad, etiket, baslik, aciklama, icerik) {
-    const dugme = document.createElement("button");
-    dugme.dataset.sekme = ad;
-    dugme.textContent = etiket;
-    document.querySelector(".sekmeler").appendChild(dugme);
+    navEkle(ad, etiket);
     const s = document.createElement("section");
     s.id = "sekme-" + ad;
     s.innerHTML = '<div class="baslik-alan"><h1>' + kacis(baslik) + "</h1><p>" + kacis(aciklama) + "</p></div>" + icerik;
     document.getElementById("icerik").appendChild(s);
   }
-  function grupEtiketi(metin) {
-    const d = document.createElement("div");
-    d.className = "grup";
-    d.textContent = metin;
-    document.querySelector(".sekmeler").appendChild(d);
-  }
+  const grupEtiketi = () => navAyirac();
 
   // ======================= Aylık rapor + grafik =======================
-  function cubukGrafik(kap, veri, secenek) {
-    const W = 560, H = 250, sol = 48, sag = 10, ust = 16, alt = 30;
-    const enBuyuk = Math.max(secenek.altLimit || 0, ...veri.map((v) => v.deger));
-    const tavan = secenek.sabitUst || (enBuyuk > 0 ? enBuyuk * 1.12 : 1);
-    const gen = (W - sol - sag) / veri.length;
-    let s = '<svg class="grafik" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + kacis(secenek.baslik) + '">';
+  /* Çizgi + alan grafiği: pürüzsüz (monoton) eğri, gradyanlı dolgu, noktalarda ipucu */
+  function egriYolu(n) {
+    if (n.length < 3) return n.map((p, i) => (i ? "L" : "M") + p.x + " " + p.y).join(" ");
+    const k = n.length - 1, dx = [], m = [], t = [];
+    for (let i = 0; i < k; i++) { dx[i] = n[i + 1].x - n[i].x; m[i] = (n[i + 1].y - n[i].y) / dx[i]; }
+    t[0] = m[0]; t[k] = m[k - 1];
+    for (let i = 1; i < k; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (let i = 0; i < k; i++) {
+      if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+      const a = t[i] / m[i], b = t[i + 1] / m[i], s = a * a + b * b;
+      if (s > 9) { const c = 3 / Math.sqrt(s); t[i] = c * a * m[i]; t[i + 1] = c * b * m[i]; }
+    }
+    let d = "M" + n[0].x + " " + n[0].y;
+    for (let i = 0; i < k; i++) {
+      d += " C" + (n[i].x + dx[i] / 3) + " " + (n[i].y + (t[i] * dx[i]) / 3) + " " +
+           (n[i + 1].x - dx[i] / 3) + " " + (n[i + 1].y - (t[i + 1] * dx[i]) / 3) + " " + n[i + 1].x + " " + n[i + 1].y;
+    }
+    return d;
+  }
+  function guzelTavan(en) {
+    if (en <= 0) return 1;
+    const us = Math.pow(10, Math.floor(Math.log10(en))), f = en / us;
+    return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * us;
+  }
+  let grafikSayaci = 0;
+  function cizgiGrafik(kap, veri, secenek) {
+    const W = 560, H = 250, sol = 50, sag = 14, ust = 16, alt = 30;
+    const tavan = secenek.sabitUst || guzelTavan(Math.max(...veri.map((v) => v.deger)));
+    const adim = (W - sol - sag) / (veri.length - 1);
+    const nokta = veri.map((v, i) => ({ x: sol + i * adim, y: H - alt - (H - ust - alt) * (v.deger / tavan) }));
+    const yol = egriYolu(nokta), id = "gr" + ++grafikSayaci, taban = H - alt;
+    let s = '<svg class="grafik" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + kacis(secenek.baslik) + '">' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + secenek.renk + '" stop-opacity=".28"/>' +
+      '<stop offset="1" stop-color="' + secenek.renk + '" stop-opacity="0"/></linearGradient></defs>';
     for (let i = 0; i <= 4; i++) {
       const y = ust + (H - ust - alt) * (1 - i / 4);
       s += '<line class="cizgi" x1="' + sol + '" x2="' + (W - sag) + '" y1="' + y + '" y2="' + y + '"/>' +
-           '<text x="' + (sol - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + kacis(secenek.eksen((tavan * i) / 4)) + "</text>";
+           '<text x="' + (sol - 8) + '" y="' + (y + 4) + '" text-anchor="end">' + kacis(secenek.eksen((tavan * i) / 4)) + "</text>";
     }
+    s += '<path d="' + yol + " L" + nokta[nokta.length - 1].x + " " + taban + " L" + nokta[0].x + " " + taban + ' Z" fill="url(#' + id + ')"/>' +
+         '<path d="' + yol + '" fill="none" stroke="' + secenek.renk + '" stroke-width="2.6" stroke-linecap="round"/>';
     veri.forEach((v, i) => {
-      const yuk = (H - ust - alt) * (v.deger / tavan);
-      const x = sol + i * gen + gen * 0.18, w = gen * 0.64, y = H - alt - yuk;
-      s += '<rect class="cubuk ' + (secenek.renk || "") + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + Math.max(yuk, 0) + '" rx="2"><title>' +
-           kacis(v.etiket + ": " + secenek.format(v.deger)) + "</title></rect>" +
-           '<text x="' + (x + w / 2) + '" y="' + (H - alt + 15) + '" text-anchor="middle">' + kacis(v.etiket.slice(0, 3)) + "</text>";
+      s += '<text x="' + nokta[i].x + '" y="' + (H - alt + 16) + '" text-anchor="middle">' + kacis(v.etiket.slice(0, 3)) + "</text>" +
+           '<circle class="nokta" cx="' + nokta[i].x + '" cy="' + nokta[i].y + '" r="4" fill="' + secenek.renk + '"><title>' +
+           kacis(v.etiket + ": " + secenek.format(v.deger)) + "</title></circle>";
     });
     kap.innerHTML = s + "</svg>";
   }
@@ -53,22 +73,22 @@ const YoneticiEkranlari = (function () {
       const mumkun = aylar.reduce((t, a) => t + Number(a.mumkun_oda_gecesi), 0);
       const ortDoluluk = mumkun > 0 ? (dolu / mumkun) * 100 : 0;
       kutu.innerHTML =
-        '<div class="ozet"><div><b>' + para(toplamGelir) + "</b><span>" + yil + " yılı geliri</span></div>" +
+        '<div class="bolum"><div class="ozet" style="margin:0"><div><b>' + para(toplamGelir) + "</b><span>" + yil + " yılı geliri</span></div>" +
         "<div><b>%" + ortDoluluk.toFixed(1).replace(".", ",") + "</b><span>Yıllık ortalama doluluk</span></div>" +
-        "<div><b>" + dolu + "</b><span>Dolu oda-gecesi</span></div></div>" +
-        '<div class="grafik-kap"><div><h3>Aylık gelir</h3><div id="gr-gelir"></div></div>' +
-        '<div><h3>Aylık doluluk oranı</h3><div id="gr-doluluk"></div></div></div>' +
-        tabloYap([
+        "<div><b>" + dolu + "</b><span>Dolu oda-gecesi</span></div></div></div>" +
+        '<div class="grafik-kap"><div class="bolum"><h3>Aylık gelir</h3><div id="gr-gelir"></div></div>' +
+        '<div class="bolum"><h3>Aylık doluluk oranı</h3><div id="gr-doluluk"></div></div></div>' +
+        '<div class="bolum">' + tabloYap([
           { baslik: "Ay", goster: (a) => "<b>" + AYLAR[a.ay - 1] + "</b>" },
           { baslik: "Oda sayısı", sag: true, alan: "toplam_oda" },
           { baslik: "Dolu oda-gecesi", sag: true, goster: (a) => kacis(a.dolu_oda_gecesi) + " / " + kacis(a.mumkun_oda_gecesi) },
           { baslik: "Doluluk", sag: true, goster: (a) => "%" + Number(a.doluluk_orani).toFixed(1).replace(".", ",") },
           { baslik: "Gelir", sag: true, goster: (a) => para(a.gelir) },
-        ], aylar);
-      cubukGrafik($("gr-gelir"), aylar.map((a) => ({ etiket: AYLAR[a.ay - 1], deger: Number(a.gelir) })), {
-        baslik: "Aylık gelir", format: para, eksen: (d) => d >= 1000 ? Math.round(d / 1000) + " B" : String(Math.round(d)) });
-      cubukGrafik($("gr-doluluk"), aylar.map((a) => ({ etiket: AYLAR[a.ay - 1], deger: Number(a.doluluk_orani) })), {
-        baslik: "Aylık doluluk", renk: "pirinc", sabitUst: 100,
+        ], aylar) + "</div>";
+      cizgiGrafik($("gr-gelir"), aylar.map((a) => ({ etiket: AYLAR[a.ay - 1], deger: Number(a.gelir) })), {
+        baslik: "Aylık gelir", renk: "#2b7de0", format: para, eksen: (d) => d >= 1000 ? Math.round(d / 1000) + " B" : String(Math.round(d)) });
+      cizgiGrafik($("gr-doluluk"), aylar.map((a) => ({ etiket: AYLAR[a.ay - 1], deger: Number(a.doluluk_orani) })), {
+        baslik: "Aylık doluluk", renk: "#e8a92c", sabitUst: 100,
         format: (d) => "%" + d.toFixed(1).replace(".", ","), eksen: (d) => "%" + Math.round(d) });
     } catch (e) { kutu.innerHTML = '<div class="bos-mesaj">' + kacis(e.message) + "</div>"; }
   }
@@ -78,8 +98,8 @@ const YoneticiEkranlari = (function () {
     const bu = new Date().getFullYear();
     for (let y = bu + 1; y >= bu - 3; y--) yilSecenek.push('<option value="' + y + '"' + (y === bu ? " selected" : "") + ">" + y + "</option>");
     sekmeVeBolum("rapor", "Aylık rapor", "Aylık rapor", "Seçilen yılın her ayı için doluluk oranı ve gelir (sp_aylik_rapor prosedüründen).",
-      '<div class="bolum"><div class="satir" style="margin-top:0;margin-bottom:1rem"><div><label for="rp-yil">Yıl</label><select id="rp-yil">' +
-      yilSecenek.join("") + '</select></div></div><div id="rapor-icerik"></div></div>');
+      '<div class="satir" style="margin:0 0 1.2rem"><div><label for="rp-yil">Yıl</label><select id="rp-yil">' +
+      yilSecenek.join("") + '</select></div></div><div id="rapor-icerik"></div>');
     $("rp-yil").onchange = raporYukle;
     document.addEventListener("sekme-acildi", (e) => { if (e.detail === "rapor") raporYukle(); });
   }
