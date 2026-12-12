@@ -191,6 +191,13 @@ td.sag,th.sag{text-align:right;font-variant-numeric:tabular-nums}
 .dokum-satir b.yesil{color:#1a8a56}
 .ilerleme{height:8px;background:var(--zemin);border-radius:99px;margin-top:.9rem;overflow:hidden}
 .ilerleme div{height:100%;background:linear-gradient(90deg,var(--mavi),#46b98a);border-radius:99px;transition:width .4s}
+.kod-alan{background:var(--mavi-acik);border:1px solid var(--cizgi);border-radius:12px;padding:1rem;margin-bottom:1rem}
+.kod-bilgi{margin:0 0 .8rem;font-size:.88rem;color:var(--murekkep)}
+.kod-girdi{font-size:1.5rem;letter-spacing:.5rem;text-align:center;font-weight:800}
+.kod-alt{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.baglanti{background:none;border:0;padding:0;color:var(--mavi-koyu);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.baglanti:disabled{color:var(--soluk);cursor:default}
+input[readonly]{background:var(--zemin);color:var(--soluk)}
 .adet-al{display:flex;gap:.4rem;align-items:center}
 .adet-al input{width:58px;padding:.45rem .5rem;text-align:center}
 .btn:disabled{opacity:.45;cursor:not-allowed}

@@ -17,10 +17,20 @@ def giris():
     return jsonify(sonuc)
 
 
+@auth_bp.post("/kayit-kodu")
+def kayit_kodu_iste():
+    """Kayıt 1. adım (herkese açık): bilgileri doğrular, e-postaya 6 haneli kod gönderir.
+    Gövde, /kayit ile aynıdır (kod hariç)."""
+    veri = request.get_json(silent=True)
+    if not isinstance(veri, dict):
+        veri = {}
+    return jsonify(_kayit_servisi.kod_iste(veri))
+
+
 @auth_bp.post("/kayit")
 def kayit_ol():
-    """Misafir kaydı (herkese açık). Gövde: ad, soyad, tc_pasaport_no, eposta, parola,
-    telefon (isteğe bağlı), dogum_tarihi (isteğe bağlı, YYYY-AA-GG)"""
+    """Kayıt 2. adım (herkese açık). Gövde: ad, soyad, tc_pasaport_no, eposta, parola,
+    kod (e-postaya gelen 6 haneli kod), telefon (isteğe bağlı), dogum_tarihi (isteğe bağlı, YYYY-AA-GG)"""
     veri = request.get_json(silent=True)
     if not isinstance(veri, dict):
         veri = {}

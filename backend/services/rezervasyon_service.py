@@ -4,6 +4,7 @@ from datetime import date
 from repositories.misafir_repository import MisafirRepository
 from repositories.oda_repository import OdaRepository
 from repositories.rezervasyon_repository import RezervasyonRepository
+from utils import eposta as eposta_araci
 from utils.dogrulama import opsiyonel_tarih, pozitif_tamsayi, sinirli_tamsayi, tarih_coz
 from utils.hatalar import BulunamadiHatasi, UygulamaHatasi, YasakHatasi
 
@@ -12,10 +13,11 @@ GECERLI_DURUMLAR = ("beklemede", "onayli", "iptal", "tamamlandi")
 
 
 class RezervasyonService:
-    def __init__(self, rezervasyon_repo=None, oda_repo=None, misafir_repo=None):
+    def __init__(self, rezervasyon_repo=None, oda_repo=None, misafir_repo=None, mail_gonder=None):
         self._rezervasyonlar = rezervasyon_repo or RezervasyonRepository()
         self._odalar = oda_repo or OdaRepository()
         self._misafirler = misafir_repo or MisafirRepository()
+        self._mail_gonder = mail_gonder or eposta_araci.arka_planda_gonder
 
     def olustur(self, kullanici, veri):
         """kullanici: token'dan gelen bilgiler (rol, misafir_id ...). veri: istek gövdesi."""
@@ -47,6 +49,8 @@ class RezervasyonService:
         sonuc = self._rezervasyonlar.bul_id(yeni_id).sozluk()
         sonuc["gece_sayisi"] = (cikis - giris).days
         sonuc["toplam_tutar"] = self._odalar.oda_tutari(oda.tip_id, giris, cikis)
+        if durum == "onayli":  # personel doğrudan onaylı açtıysa misafire haber verilir
+            self._onay_maili_gonder(sonuc["rezervasyon_id"])
         return sonuc
 
     def listele(self, filtreler):
@@ -88,7 +92,28 @@ class RezervasyonService:
             raise UygulamaHatasi("Giriş tarihi geçmiş rezervasyon onaylanamaz.")
         if not self._rezervasyonlar.onayla(rezervasyon_id):
             raise UygulamaHatasi("Rezervasyon onaylanamadı, durumu değişmiş olabilir.", 409)
+        self._onay_maili_gonder(rezervasyon_id)
         return self._rezervasyonlar.bul_id(rezervasyon_id).sozluk()
+
+    def _onay_maili_gonder(self, rezervasyon_id):
+        """Misafire 'rezervasyonunuz onaylandı' maili. Mail sorunu asıl işlemi hiçbir zaman bozmaz."""
+        try:
+            rez = self._rezervasyonlar.bul_id(rezervasyon_id)
+            misafir = self._misafirler.bul_id(rez.misafir_id)
+            oda = self._odalar.bul_id(rez.oda_id)
+            if misafir is None or not misafir.eposta:
+                return
+            tutar = self._odalar.oda_tutari(oda.tip_id, rez.giris_tarihi, rez.cikis_tarihi)
+            bilgi = {
+                "oda_no": rez.oda_no, "giris": rez.giris_tarihi.strftime("%d.%m.%Y"),
+                "cikis": rez.cikis_tarihi.strftime("%d.%m.%Y"), "gece": (rez.cikis_tarihi - rez.giris_tarihi).days,
+                "kisi": rez.kisi_sayisi,
+                "tutar": f"{float(tutar):,.2f} ₺".replace(",", "X").replace(".", ",").replace("X", "."),
+            }
+            konu, metin, html = eposta_araci.rezervasyon_onay_maili(misafir.ad, bilgi)
+            self._mail_gonder(misafir.eposta, konu, metin, html)
+        except Exception as hata:  # noqa: BLE001
+            print("Onay maili hazırlanamadı: " + str(hata), flush=True)
 
     def misafir_rezervasyonlari(self, kullanici, durum=None):
         """Giriş yapmış misafirin kendi rezervasyonları."""

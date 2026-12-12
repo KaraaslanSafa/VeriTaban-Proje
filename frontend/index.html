@@ -58,7 +58,15 @@
         <div class="alan"><label for="k-dogum">Doğum tarihi</label><input id="k-dogum" type="date"></div>
       </div>
       <div class="alan"><label for="k-parola">Parola (en az 8 karakter, harf ve rakam)</label><input id="k-parola" type="password" required minlength="8" autocomplete="new-password"></div>
-      <button class="btn" style="width:100%" type="submit">Kayıt ol</button>
+      <div id="kod-alan" class="kod-alan gizli">
+        <p id="kod-bilgi" class="kod-bilgi"></p>
+        <div class="alan"><label for="k-kod">Doğrulama kodu</label><input id="k-kod" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 haneli kod" class="kod-girdi"></div>
+        <div class="kod-alt">
+          <button type="button" class="baglanti" id="kod-tekrar" disabled>Kodu tekrar gönder</button>
+          <button type="button" class="baglanti" id="kod-duzenle">Bilgileri düzenle</button>
+        </div>
+      </div>
+      <button class="btn" style="width:100%" type="submit" id="kayit-dugme">Doğrulama kodu gönder</button>
     </form>
 
       <div class="ipucu">Personel hesapları yönetici tarafından açılır.</div>
