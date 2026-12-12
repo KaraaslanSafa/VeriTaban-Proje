@@ -174,7 +174,7 @@ CREATE INDEX idx_rez_oda_tarih ON Rezervasyon (oda_id, giris_tarihi, cikis_tarih
 CREATE INDEX idx_rez_tarih     ON Rezervasyon (giris_tarihi, cikis_tarihi);
 CREATE INDEX idx_rez_durum     ON Rezervasyon (durum);
 CREATE INDEX idx_sezon_tip_tarih ON SezonFiyati (tip_id, baslangic_tarihi, bitis_tarihi);
-CREATE INDEX idx_odeme_tarih   ON Odeme (tarih);
+CREATE INDEX idx_odeme_tarih   ON Odeme (tarih, tutar);  -- kapsayan indeks: aylik gelir SUM(tutar) sorgusu tabloya gitmeden cevaplanir
 CREATE INDEX idx_log_tablo_kayit ON IslemLog (tablo_adi, kayit_id);
 
 -- =====================================================================
