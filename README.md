@@ -179,7 +179,7 @@ ER diyagramı MySQL Workbench ile veritabanından üretilmiştir (`er_diyagrami.
 **View'lar:** `vw_bugun_giris_cikis` (bugün giriş/çıkış yapacaklar), `vw_oda_durum` (oda bazında durum ve son temizlik).
 
 **İndeksler:** `idx_rez_oda_tarih`, `idx_rez_tarih`, `idx_rez_durum`, `idx_sezon_tip_tarih`, `idx_odeme_tarih` (kapsayan: `tarih, tutar`), `idx_log_tablo_kayit`; ayrıca `UNIQUE` kısıtlardan gelen indeksler (`Misafir.eposta`, `Oda.oda_no` vb.).
-İndeksli / indekssiz süre karşılaştırması `database/indeks_olcum.py` ile yapılır (geçici veritabanında 500 bin satır; gerçek veriye dokunmaz) ve sonuçlar `database/indeks_sonuclari.md` dosyasındadır. Örneğin e-posta ile giriş sorgusu 245 ms → 0,14 ms, oda çakışma sorgusu 417 ms → 0,47 ms'ye düşer. Aylık gelir sorgusu tek sütunlu indekste yeterince hızlanmadığı için `(tarih, tutar)` kapsayan indeksine çevrilmiş ve ek deneyle (S5b) doğrulanmıştır.
+İndeksli / indekssiz süre karşılaştırması `database/indeks_olcum.py` ile yapılır (geçici veritabanında 500 bin satır; gerçek veriye dokunmaz) ve sonuçlar `database/indeks_sonuclari.md` dosyasındadır. Örneğin e-posta ile giriş sorgusu 424,6 ms → 0,10 ms, oda çakışma sorgusu 332,4 ms → 0,42 ms'ye düşer. Aylık gelir sorgusu tek sütunlu indekste yeterince hızlanmadığı için `(tarih, tutar)` kapsayan indeksine çevrilmiş ve ek deneyle (S5b) doğrulanmıştır.
 
 ## API uç noktaları
 
