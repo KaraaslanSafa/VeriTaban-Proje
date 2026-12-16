@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Otel Rezervasyon ve Konaklama Yönetim Sistemi API",
-    "description": "Veritabanı dersi projesi. Sırayla (Run collection) çalıştırın: her istek kendi test betiğini içerir; token'lar ve id'ler otomatik saklanır. Önce Flask sunucusu çalışıyor olmalı (python backend/app.py).",
+    "description": "Veritabanı dersi projesi. Sırayla (Run collection) çalıştırın: her istek kendi test betiğini içerir; token'lar ve id'ler otomatik saklanır. Önce Flask sunucusu çalışıyor olmalı (python backend/app.py). Kayıt adımı e-posta doğrulama kodu gerektirdiğinden, koleksiyonu çalıştırırken .env dosyasında geçici olarak DOGRULAMA_KODU_ZORUNLU=0 olmalı (sunucuyu yeniden başlatın); bitince satırı silin.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -1674,14 +1674,16 @@
           }
         },
         {
-          "name": "Ödemeler",
+          "name": "Ödemeler (rollback öncesi sayı saklanır)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });"
+                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "var j = pm.response.json();",
+                  "pm.collectionVariables.set(\"odeme_sayisi_once\", String(j.odeme_sayisi));"
                 ]
               }
             }
@@ -1699,6 +1701,52 @@
                 "konaklamalar",
                 "{{konaklama_id}}",
                 "odemeler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_resepsiyon}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Temizlik kaydı sayısı (rollback öncesi saklanır)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "var j = pm.response.json();",
+                  "pm.collectionVariables.set(\"temizlik_sayisi_once\", String(j.toplam));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/temizlik?oda_id={{oda_id_checkin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "temizlik"
+              ],
+              "query": [
+                {
+                  "key": "oda_id",
+                  "value": "{{oda_id_checkin}}"
+                }
               ]
             },
             "auth": {
@@ -1885,7 +1933,7 @@
           }
         },
         {
-          "name": "Konaklama hâlâ açık (rollback kanıtı)",
+          "name": "ROLLBACK kanıtı 1/5: konaklama hâlâ açık",
           "event": [
             {
               "listen": "test",
@@ -1894,7 +1942,7 @@
                 "exec": [
                   "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
                   "var j = pm.response.json();",
-                  "pm.test(\"gercek_cikis boş\", function(){ pm.expect(j.gercek_cikis).to.be.oneOf([null, undefined]); });"
+                  "pm.test(\"gercek_cikis boş (UPDATE geri alındı)\", function(){ pm.expect(j.gercek_cikis).to.be.oneOf([null, undefined]); });"
                 ]
               }
             }
@@ -1911,6 +1959,176 @@
                 "api",
                 "konaklamalar",
                 "{{konaklama_id}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_resepsiyon}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ROLLBACK kanıtı 2/5: oda hâlâ dolu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "var j = pm.response.json();",
+                  "pm.test(\"oda durumu hâlâ dolu (trigger etkisi geri alındı)\", function(){ pm.expect(j.durum).to.eql(\"dolu\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/odalar/{{oda_id_checkin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "odalar",
+                "{{oda_id_checkin}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_resepsiyon}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ROLLBACK kanıtı 3/5: rezervasyon hâlâ onaylı",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "var j = pm.response.json();",
+                  "pm.test(\"rezervasyon durumu hâlâ onayli, tamamlandi olmadı\", function(){ pm.expect(j.durum).to.eql(\"onayli\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/rezervasyonlar/{{rezervasyon_id2}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "rezervasyonlar",
+                "{{rezervasyon_id2}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_resepsiyon}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ROLLBACK kanıtı 4/5: ödeme kaydı eklenmedi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "var j = pm.response.json();",
+                  "pm.test(\"ödeme sayısı değişmedi (INSERT geri alındı)\", function(){ pm.expect(String(j.odeme_sayisi)).to.eql(pm.collectionVariables.get(\"odeme_sayisi_once\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/konaklamalar/{{konaklama_id}}/odemeler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "{{konaklama_id}}",
+                "odemeler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_resepsiyon}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "ROLLBACK kanıtı 5/5: temizlik kaydı oluşmadı",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 200\", function () { pm.expect([200]).to.include(pm.response.code); });",
+                  "var j = pm.response.json();",
+                  "pm.test(\"temizlik kaydı sayısı değişmedi (trigger INSERT geri alındı)\", function(){ pm.expect(String(j.toplam)).to.eql(pm.collectionVariables.get(\"temizlik_sayisi_once\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/temizlik?oda_id={{oda_id_checkin}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "temizlik"
+              ],
+              "query": [
+                {
+                  "key": "oda_id",
+                  "value": "{{oda_id_checkin}}"
+                }
               ]
             },
             "auth": {
@@ -2213,6 +2431,117 @@
                   "type": "string"
                 }
               ]
+            }
+          }
+        },
+        {
+          "name": "Misafir, başkasının konaklamasına hizmet ekleyemez (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 404\", function () { pm.expect([404]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/konaklamalar/benim/{{konaklama_id}}/hizmetler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "benim",
+                "{{konaklama_id}}",
+                "hizmetler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_misafir}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hizmet_id\": \"{{hizmet_id}}\",\n  \"adet\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Konaklama başka misafire ait; misafir yalnızca kendi açık konaklamasına hizmet alabilir."
+          }
+        },
+        {
+          "name": "Hizmet alma uç noktası misafire özel (resepsiyon 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Durum kodu 403\", function () { pm.expect([403]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/konaklamalar/benim/{{konaklama_id}}/hizmetler",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "konaklamalar",
+                "benim",
+                "{{konaklama_id}}",
+                "hizmetler"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token_resepsiyon}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hizmet_id\": \"{{hizmet_id}}\",\n  \"adet\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         }
@@ -3587,6 +3916,14 @@
     },
     {
       "key": "konaklama_id",
+      "value": ""
+    },
+    {
+      "key": "odeme_sayisi_once",
+      "value": ""
+    },
+    {
+      "key": "temizlik_sayisi_once",
       "value": ""
     },
     {
